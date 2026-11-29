@@ -3,7 +3,7 @@ name: developing/project-management
 description: LatticeCast PM integration — ticket status updates, project setup, pre-flight checks. Internal library used by developing/programming, agent/agentic-hive, and developing/onboarding.
 user-invocable: false
 allowed-tools: Bash, Read
-version: 0.15.1
+version: 0.15.2
 ---
 
 # LatticeCast Project Management
@@ -132,6 +132,13 @@ zone name (`Asia/Taipei`) rather than a fixed `+8`.
   creating or dropping one blocks writes to the shared rows table while it runs.
 - **Views**: rows of the workspace's `_config` table (see
   [endpoints.md](endpoints.md) and `pm_views.py`).
+- **Query several tables at once** instead of one request per table:
+  `POST /workspaces/{workspace_id}/lql` with
+  `table((t)->{"status" in t.columns}) | filter((r)->{r.status == "todo"})`, or
+  `table()` for every table. Rows come back whole; `table_id` tells them apart.
+  Columns match by name; naming one that no table of a bare `table()` has is an
+  error, so prefer the condition. Needs LatticeCast 0.96.0.
+- **No hidden limits**: row lists return everything unless you pass a limit.
 
 ## Current Data Contract
 
