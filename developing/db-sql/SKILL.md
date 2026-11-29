@@ -2,7 +2,7 @@
 name: developing/db-sql
 description: SQL writing — INSERT, UPSERT, indexing, JSONB. Use when writing or reviewing SQL statements, migrations, or schema changes.
 user-invocable: false
-version: 0.11.1
+version: 0.11.2
 ---
 
 # Safe SQL Rules

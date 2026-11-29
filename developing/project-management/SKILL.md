@@ -3,7 +3,7 @@ name: developing/project-management
 description: LatticeCast PM integration — ticket status updates, project setup, pre-flight checks. Internal library used by developing/programming, agent/agentic-hive, and developing/onboarding.
 user-invocable: false
 allowed-tools: Bash, Read
-version: 0.14.0
+version: 0.15.0
 ---
 
 # LatticeCast Project Management
@@ -67,6 +67,72 @@ fields (URL paths, member lookup) resolve in this order:
 2. **user_name** — `lattice`, `homun-lang-002` (case-insensitive, regex `^[a-z0-9][a-z0-9_-]{2,31}$`)
 3. **email** — `user@example.com` (case-insensitive)
 
+## How to Build on LatticeCast
+
+The server holds primitives only: tables, columns, rows, blobs, indexes and
+LatticeQL. Domain features (views, templates, boards) belong to the client; the
+web frontend is a sample of building them.
+
+### Column types: follow the web frontend
+
+A column's `type` is how it is stored (`text`, `int`, `double`, `strings`,
+`blob`). How it is read goes in `options`, which the server stores as sent and
+never checks. **Use exactly these, so the LatticeCast web frontend opens the
+table correctly**; it shows an unknown `display` as the plain storage type.
+
+| Reading | `type` | `options` | Cell value |
+|---|---|---|---|
+| text | `text` | none | `"hello"` |
+| url | `text` | `{"display": "url"}` | `"https://example.com"` |
+| select | `text` | `{"display": "select", "choices": [{"value": "todo", "color": "#9ca3af"}]}` | `"todo"` |
+| integer | `int` | none | `42` |
+| decimal | `double` | none | `3.5` |
+| date | `int` | `{"display": "date"}` | epoch-ms, UTC |
+| datetime | `int` | `{"display": "datetime"}` | epoch-ms, UTC |
+| tags | `strings` | none | `["a", "b"]` |
+| checkbox | `strings` | `{"display": "checkbox"}` | `["T"]` checked, `["F"]` unchecked |
+| file | `blob` | `{"kind": "text"}` (or `table`, `image`, `file`) | written through the blob route only |
+
+### Put `display` on the column
+
+Anyone may create or change a table with `curl`; the frontend understands it
+only through the column's own `options`. Set `display` when you create the
+column, not just cell values in the right shape:
+
+```bash
+lc_column_create "$TABLE_ID" '{"name":"Due","type":"int","options":{"display":"date"}}'
+# change it later; options are replaced whole, so send choices etc. again
+lc_table_config "$TABLE_ID" '{"columns":{"<column_id>":{"options":{"display":"datetime"}}}}'
+```
+
+The server does not check `options`: a typo such as `"dispaly"` also succeeds,
+and the frontend then shows the plain storage type. Copy the names from the
+table above, then read the column back (`lc_table_get`) to confirm them.
+
+### date and datetime
+
+Both store the same thing, an integer instant in UTC epoch-ms, never a date
+string. `display` decides what the user sees and picks:
+
+- `date`: a day only. Store the instant that day starts in the user's zone, so
+  a viewer in another zone may see the neighbouring day.
+- `datetime`: a day and a time, for a moment that matters to the minute.
+
+Convert time zones only in the frontend, for display and input, using an IANA
+zone name (`Asia/Taipei`) rather than a fixed `+8`.
+
+### Indexes and views
+
+- **Index**: LatticeCast never adds a column index automatically. The user
+  decides which columns get one; do not create one without their choice. One
+  column at a time: `POST`/`DELETE /tables/{table_id}/columns/{column_id}/index`,
+  list with `GET /tables/{table_id}/indexes`. `text` and `int` get btree,
+  `strings` GIN; `double` and `blob` cannot be indexed. Do not promise a
+  speed-up: LatticeQL and the grid's row query do not use these indexes yet, and
+  creating or dropping one blocks writes to the shared rows table while it runs.
+- **Views**: rows of the workspace's `_config` table (see
+  [endpoints.md](endpoints.md) and `pm_views.py`).
+
 ## Current Data Contract
 
 Rows use **`row_id`** (BIGINT, auto-increment per table). This was
@@ -92,8 +158,9 @@ use `/rows/{row_id}/blob/{column_id}`. New non-PM code must likewise address
 its selected blob column directly; there are no `/doc` compatibility routes.
 
 `pm_doc_column.py` is the shared resolver for PM helpers, queen, and story gate:
-select the `Doc` column with `type=blob, options.kind=text`, or the sole text
-blob if renamed. Multiple unnamed candidates fail rather than guess. Old
+a column with `type=blob, options.kind=text`. The PM template has one,
+`Description`; older tables named it `Doc`, which wins if present. Otherwise it
+must be the sole text blob: multiple candidates fail rather than guess. Old
 `kind=doc` is not supported after V63. Resolve against current schema, not an
 old `_doc_col` cache. `lc_blob_upload` accepts an optional fifth MIME-type
 argument; Markdown writes delegate to it with `text/markdown`.
@@ -134,8 +201,8 @@ planning/dispatch gates; do not bypass them with direct row creation.
 ## Update Ticket Status
 
 **Use `pm_set_status` for an existing ticket. Never use POST to change one:**
-POST creates another row. `pm_set_status` reads the current row and uses PUT;
-the PG row mutation function preserves blob metadata.
+POST creates another row. `pm_set_status` PATCHes only the Status column and
+leaves every other cell, blobs included, as it was.
 
 Statuses: `todo` → `in_progress` → `testing` → `review` → `merged` (also `debugging` loop)
 
@@ -145,7 +212,7 @@ pm_set_status <row_id> in_progress
 
 ## Default Time Rule
 
-When creating a ticket, if `Start Date` or `Due Date` not specified, **default both to today (UTC)**. Never leave empty.
+When creating a ticket, if `Start Date` or `Due Date` not specified, **default both to today (UTC)**, written as epoch-ms integers (`pm_create_ticket` does this). Never leave empty.
 
 ## Ticket Docs
 

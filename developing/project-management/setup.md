@@ -18,11 +18,12 @@ real JWT, not a user-name bearer token.
 
 ```bash
 WORKSPACE_NAME=<workspace-name-without-dots>
-TABLE_ID=<pm-table-id>
+TABLE_NAME=<pm-table-name>
 WORKSPACE_JSON=$(lc_workspace_create "$WORKSPACE_NAME")
 WORKSPACE_ID=$(printf '%s' "$WORKSPACE_JSON" | python3 -c \
   'import json,sys; print(json.load(sys.stdin)["workspace_id"])')
-lc_table_create_from_template "$TABLE_ID" "$WORKSPACE_ID"
+TABLE_ID=$(lc_table_create_from_template "$TABLE_NAME" "$WORKSPACE_ID" | python3 -c \
+  'import json,sys; print(json.load(sys.stdin)["table_id"])')
 ```
 
 Record `WORKSPACE_ID` and `TABLE_ID` in `.env`. The board is at

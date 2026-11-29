@@ -151,6 +151,13 @@ lc_column_update()  {
 }
 lc_column_delete()  { _lc_curl DELETE "/tables/$1/columns/$2"; }
 
+# ── Column indexes ────────────────────────────────────────────────────────
+# Never automatic: create one only on a column the user chose (see SKILL.md).
+
+lc_index_list()   { _lc_curl GET    "/tables/$1/indexes"; }
+lc_index_create() { _lc_curl POST   "/tables/$1/columns/$2/index"; }   # $2 = column_id
+lc_index_delete() { _lc_curl DELETE "/tables/$1/columns/$2/index"; }
+
 # ── Rows ──────────────────────────────────────────────────────────────────
 # v40: rows are addressed by row_id (BIGINT, auto-assigned per table).
 # The old `row_number` field is gone — endpoints, JSON, and URLs all

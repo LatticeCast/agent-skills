@@ -27,14 +27,17 @@ pm_login
 | Login | `POST /login/password` / `pm_login` |
 | Read schema | `GET /tables/{table_id}` / `lc_table_get` |
 | Create/read/update row | `/tables/{table_id}/rows` / `lc_row_*` |
+| Column order and options | `PATCH /tables/{table_id}/config` / `lc_table_config` |
+| List column indexes | `GET /tables/{table_id}/indexes` / `lc_index_list` |
+| Add/drop a column index (user's choice only) | `POST`/`DELETE /tables/{table_id}/columns/{column_id}/index` / `lc_index_create`, `lc_index_delete` |
 | Read/write selected text blob | `/rows/{row_id}/blob/{column_id}` / `lc_blob_doc_*` |
 | Upload/download/delete selected binary blob | `/rows/{row_id}/blob/{column_id}` / `lc_blob_*` |
 | PM ticket document | `pm_read_doc`, `pm_write_doc`, `pm_append_doc` |
 
 There are no `/rows/{row_id}/doc` or `/blob/{column_id}/doc` compatibility
 routes. `pm_*_doc`, queen, and story gate use `pm_doc_column.py` to resolve the
-current `Doc` column with `type=blob, options.kind=text`, or the sole text blob
-when renamed. Missing/ambiguous candidates fail; legacy `kind=doc` and stale
+document column (`type=blob, options.kind=text`): `Doc` on older tables, else the
+sole text blob (`Description` in the PM template). Missing/ambiguous candidates fail; legacy `kind=doc` and stale
 `_doc_col` caches are not used. All reads/writes use the addressed blob route.
 
 `lc_blob_upload TID ROW_ID COLUMN_ID FILE [CONTENT_TYPE]` optionally sets the

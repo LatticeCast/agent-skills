@@ -66,16 +66,9 @@ UPDATE t SET data = data #- '{nested,key}';
 
 ## Per-column index on JSONB (LatticeCast pattern)
 
-LatticeCast stores row data in `rows.row_data` JSONB. Each column gets an auto-managed index:
-
-```sql
--- B-tree for number/date columns (range queries)
-CREATE INDEX IF NOT EXISTS idx_rows_{col_id}_btree
-  ON rows ((row_data ->> '{col_id}'));
-
--- GIN for select/tags/text columns (containment)
-CREATE INDEX IF NOT EXISTS idx_rows_{col_id}_gin
-  ON rows USING GIN ((row_data -> '{col_id}'));
-```
-
-Indexes are created on column add, dropped on column delete.
+LatticeCast stores row data in `rows.row_data` JSONB, with one shared GIN over
+it. A column gets **no index automatically**: it is created only when the user
+chooses the column, through the API
+(`POST /tables/{table_id}/columns/{column_id}/index`), never with hand-written
+SQL. `text` and `int` get btree, `strings` GIN. See
+`developing/project-management` "Indexes and views" for the limits.

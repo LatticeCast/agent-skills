@@ -39,7 +39,7 @@ def choices(name: str, values: str) -> dict:
 
 PM_COLUMNS = [
     {"name": "Title", "type": "text"},
-    {"name": "Doc", "type": "blob", "options": {"kind": "text"}},
+    {"name": "Description", "type": "blob", "options": {"kind": "text"}},
     choices("Type", "epic story task bug"),
     choices("Status", "todo in_progress testing debugging review done merged"),
     choices("Priority", "critical high medium low"),
@@ -48,7 +48,6 @@ PM_COLUMNS = [
     {"name": "Due Date", "type": "int", "options": {"display": "date"}},
     {"name": "Estimate", "type": "int"},
     {"name": "Tags", "type": "strings"},
-    {"name": "Description", "type": "text"},
     {"name": "Parent", "type": "text"},
 ]
 

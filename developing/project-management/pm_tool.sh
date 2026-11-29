@@ -259,7 +259,8 @@ pm_create_ticket() {
     local PRN; PRN=$(pm_col Parent)
     local SD;  SD=$(pm_col "Start Date")
     local DD;  DD=$(pm_col "Due Date")
-    local today; today=$(date -u +%Y-%m-%d)
+    # date cells are int: epoch-ms of today's start, UTC.
+    local today; today=$(( $(date -u +%s) / 86400 * 86400000 ))
 
     case "${type}" in
         task|bug)
@@ -284,8 +285,8 @@ rd = {
     '${TY}':  '${type}',
     '${SID}': 'todo',
     '${PR}':  '${priority}',
-    '${SD}':  '${today}',
-    '${DD}':  '${today}',
+    '${SD}':  ${today},
+    '${DD}':  ${today},
 }
 parent = '${parent}'
 if parent:
