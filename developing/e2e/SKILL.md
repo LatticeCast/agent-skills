@@ -2,7 +2,7 @@
 name: developing/e2e
 description: End-to-end tests — pytest + Playwright drives a real browser, every step verifies DB state, optional per-step snapshot.
 user-invocable: false
-version: 0.16.1
+version: 0.16.2
 ---
 
 # E2E Testing — pytest + Playwright + BE/DB Verification

@@ -68,6 +68,14 @@ _lc_uenc() {
     python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$1"
 }
 
+# Views and templates are the client's own; pm_views.py keeps them in `_config`.
+_lc_views() {
+    _lc_check_env
+    _lc_throttle
+    LC_API="$LC_API" LC_AUTH_HEADER="$LC_AUTH_HEADER" \
+        python3 "$(dirname "${BASH_SOURCE[0]}")/pm_views.py" "$@"
+}
+
 # ── Health + auth ─────────────────────────────────────────────────────────
 
 lc_status() { _lc_curl GET "/status"; }
@@ -120,19 +128,16 @@ lc_table_create() {
     local rc=$?; rm -f "$body"; return $rc
 }
 lc_table_create_from_template() {
-    # $1=table_name $2=workspace_id $3=template kind (default pm)
+    # $1=table_name $2=workspace_id $3=template (only pm)
     # The response carries the numeric table_id every later call must use.
-    local body kind="${3:-pm}"
-    body=$(_lc_json "$(printf '{\"table_name\":\"%s\",\"workspace_id\":\"%s\"}' "$1" "$2")")
-    _lc_curl POST "/tables/template/${kind}" "$body" "Content-Type: application/json"
-    local rc=$?; rm -f "$body"; return $rc
+    _lc_views create-table "$1" "$2" "${3:-pm}"
 }
 lc_table_delete() { _lc_curl DELETE "/tables/$1"; }
 
 # ── Columns ───────────────────────────────────────────────────────────────
 # v40: per-aspect GET /columns was removed. Read columns from
 # GET /tables/{tid} response (`.columns` array). Every mutation returns
-# the full TableSchema {columns, view_order, default_view, views}.
+# the full TableSchema {columns}.
 
 lc_column_create()  {
     local body; body=$(_lc_json "$2")
@@ -241,45 +246,18 @@ lc_blob_download() {
 lc_blob_delete() { _lc_curl DELETE "/tables/$1/rows/$2/blob/$3"; }
 
 # ── Views ─────────────────────────────────────────────────────────────────
-# v40: views are addressed by view_id (BIGINT, auto-assigned per table).
-# Display name + view type live INSIDE the config JSONB
-# (`{"name":"Sprint Board","type":"kanban",…}`). CRUD bodies pass the
-# whole config; the BE merges into the existing row.
-#
-# Note: order / default_view / col_order live in table_schemas.config.
-# Use `lc_schema_patch` (below) to change any of those; the legacy
-# /view-order and /default-view endpoints are gone.
+# The server has no views. These keep them in the workspace's `_config` table.
 
-lc_view_list()   { _lc_curl GET  "/tables/$1/views"; }
-lc_view_get()    { _lc_curl GET  "/tables/$1/views/$2"; }   # $2 = view_id (int)
-lc_view_create() {
+lc_view_list()   { _lc_views view-list "$1"; }
+lc_view_get()    { _lc_views view-get "$1" "$2"; }       # $2 = view_id (int)
+lc_view_create() { _lc_views view-create "$1" "$2"; }    # JSON {name, type, config}
+lc_view_update() { _lc_views view-update "$1" "$2" "$3"; }
+lc_view_delete() { _lc_views view-delete "$1" "$2"; }
+
+# lc_table_config TID JSON — column order and options (a select's choices, display, note)
+#   {"col_order": ["column-uuid", ...], "columns": {"column-uuid": {"options": {...}}}}
+lc_table_config() {
     local body; body=$(_lc_json "$2")
-    _lc_curl POST "/tables/$1/views" "$body" "Content-Type: application/json"
-    local rc=$?; rm -f "$body"; return $rc
-}
-lc_view_update() {
-    local body; body=$(_lc_json "$3")
-    _lc_curl PUT "/tables/$1/views/$2" "$body" "Content-Type: application/json"
-    local rc=$?; rm -f "$body"; return $rc
-}
-lc_view_delete() { _lc_curl DELETE "/tables/$1/views/$2"; }
-
-# lc_schema_patch TID JSON
-#   Body is any subset of {view_order: [int...], default_view: int,
-#   col_order: [str_column_id...]}. Returns the full TableSchema.
-lc_schema_patch() {
-    local body; body=$(_lc_json "$2")
-    _lc_curl PATCH "/tables/$1" "$body" "Content-Type: application/json"
-    local rc=$?; rm -f "$body"; return $rc
-}
-
-# ── Dashboard widget query ────────────────────────────────────────────────
-
-# lc_block_query TID VIEW_ID BLOCK_ID [PARAMS_JSON]
-lc_block_query() {
-    local body; body=$(_lc_json "$(printf '{"params":%s}' "${4:-{}}")")
-    _lc_curl POST \
-        "/tables/$1/views/$2/blocks/$(_lc_uenc "$3")/query" \
-        "$body" "Content-Type: application/json"
+    _lc_curl PATCH "/tables/$1/config" "$body" "Content-Type: application/json"
     local rc=$?; rm -f "$body"; return $rc
 }

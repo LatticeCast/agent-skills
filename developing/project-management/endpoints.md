@@ -53,9 +53,10 @@ multipart file MIME type. `lc_blob_doc_write` delegates with `text/markdown`.
 
 ## Template setup route
 
-`lc_table_create_from_template <table_name> <workspace_id> [kind]` calls
-`POST /tables/template/{kind}`; `kind` defaults to `pm`. The call returns the
-assigned numeric `table_id`, which every later table-scoped path must use.
+`lc_table_create_from_template <table_name> <workspace_id>` creates the PM table
+with `POST /tables` and its columns, then writes the Sprint Board and Roadmap
+views into the workspace's `_config` table (see `pm_views.py`). The server has no
+template or view routes. The call returns the assigned numeric `table_id`, which
+every later table-scoped path must use.
 
-The caller must have write access to the target workspace. Template creation
-returns the full schema snapshot; apply it as authoritative state.
+The caller must have write access to the target workspace.

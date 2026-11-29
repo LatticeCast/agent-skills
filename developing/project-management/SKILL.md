@@ -3,7 +3,7 @@ name: developing/project-management
 description: LatticeCast PM integration — ticket status updates, project setup, pre-flight checks. Internal library used by developing/programming, agent/agentic-hive, and developing/onboarding.
 user-invocable: false
 allowed-tools: Bash, Read
-version: 0.13.2
+version: 0.14.0
 ---
 
 # LatticeCast Project Management
@@ -116,7 +116,7 @@ See [setup.md](setup.md). Summary:
 4. `POST /api/v1/workspaces` (creates workspace with UUID `workspace_id`)
 5. Ask user for team member identifiers
 6. `POST /api/v1/workspaces/{ws_uuid}/members` with `{"user_name": "<id>", "role": "member"}`
-7. `POST /api/v1/tables/template/pm`
+7. `lc_table_create_from_template` (creates the table with its columns, then its views)
 8. Report board URL
 
 ## Workspace Membership

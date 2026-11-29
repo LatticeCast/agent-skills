@@ -27,7 +27,7 @@ step_create_workspace_test2 → DB: row in public.workspaces; UI: sidebar adds e
 
 == tables ==========================================================
 step_create_table_from_pm    → DB: tables row + table_schemas.config.columns ≠ []
-                                 + table_views ≥ 1 row;
+                                 + `_config` view rows ≥ 1;
                                UI: sidebar entry + main grid header
 step_create_table_blank      → DB: tables row + table_schemas.config.columns == default;
                                UI: sidebar entry + empty main grid
@@ -42,11 +42,11 @@ step_delete_column          → DB: column removed + idx dropped;
                               UI: column gone from grid
 
 == views ==========================================================
-step_create_kanban_view     → DB: table_views row + view_id in view_order;
+step_create_kanban_view     → DB: `_config` view row + its id in view_orders;
                               UI: view tab appears
 step_change_kanban_group_by → DB: view.config.group_by = new col_id;
                               UI: kanban regroups (.kanban-column-header)
-step_set_default_view       → DB: table_schemas.config.default_view = view_id;
+step_set_default_view       → DB: `_config` view_orders.default_view = view_id;
                               UI: default badge / route resolution
 
 == data ==========================================================
