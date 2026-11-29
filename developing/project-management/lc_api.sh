@@ -163,15 +163,15 @@ lc_index_delete() { _lc_curl DELETE "/tables/$1/columns/$2/index"; }
 # The old `row_number` field is gone — endpoints, JSON, and URLs all
 # use `row_id`.
 
-# lc_row_list TID [LIMIT] [FILTER_JSON]
+# lc_row_list TID [LIMIT] [FILTER_JSON] — every row unless LIMIT is given.
 lc_row_list() {
-    local tid="$1" limit="${2:-100}" filter="${3:-}"
-    local q="limit=${limit}"
+    local tid="$1" limit="${2:-}" filter="${3:-}" q=""
+    [ -n "$limit" ] && q="limit=${limit}"
     if [ -n "$filter" ]; then
         local enc; enc=$(_lc_uenc "$filter")
-        q="${q}&filter_json=${enc}"
+        q="${q:+${q}&}filter_json=${enc}"
     fi
-    _lc_curl GET "/tables/${tid}/rows?${q}"
+    _lc_curl GET "/tables/${tid}/rows${q:+?${q}}"
 }
 
 # lc_row_get TID ROW_ID

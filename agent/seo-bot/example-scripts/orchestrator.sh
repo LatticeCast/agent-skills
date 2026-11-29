@@ -64,7 +64,7 @@ fi
 
 # Build skip-set from existing articles
 mapfile -t EXISTING < <(
-    lc_row_list "$ARTICLES_TABLE_ID" 500 2>/dev/null \
+    lc_row_list "$ARTICLES_TABLE_ID" 2>/dev/null \
       | python3 -c "
 import json, sys
 rows = json.load(sys.stdin)

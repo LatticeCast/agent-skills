@@ -2,7 +2,7 @@
 name: agent/seo-bot
 description: Cross-product SEO article generator. Reads 3 CSVs (TA × promotion × product), loops the full Cartesian product, and spawns one fresh `claude -p` worker per article. Saves to LatticeCast articles table via lc_api.sh.
 argument-hint: run | status
-version: 0.3.2
+version: 0.3.3
 ---
 
 # seo-bot — Cross-Product Article Generator

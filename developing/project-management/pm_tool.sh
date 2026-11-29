@@ -302,7 +302,7 @@ pm_get_todo_tasks() {
     local TY;  TY=$(pm_col Type)
     local TI;  TI=$(pm_col Title)
     local filter; filter=$(printf '{"%s":"todo"}' "${SID}")
-    lc_row_list "${TABLE_ID}" 200 "${filter}" \
+    lc_row_list "${TABLE_ID}" "" "${filter}" \
         | python3 -c "
 import sys, json
 rows = json.load(sys.stdin)
